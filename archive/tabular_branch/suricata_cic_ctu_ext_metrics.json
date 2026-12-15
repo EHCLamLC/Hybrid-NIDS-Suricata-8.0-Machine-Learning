@@ -1,0 +1,34 @@
+{
+  "classes": [
+    "normal",
+    "DoS",
+    "Probe",
+    "R2L",
+    "U2R"
+  ],
+  "chosen_threshold": 0.9,
+  "holdout_accuracy": 99.9024,
+  "holdout_macro_f1": 99.7835,
+  "holdout_weighted_f1": 99.9024,
+  "holdout_accuracy_thresholded": 99.6513,
+  "holdout_fpr_at_chosen": 0.006,
+  "train_rows": 172076,
+  "test_rows": 43019,
+  "source_files": [
+    "Friday-WorkingHours_flows.joblib",
+    "Monday-WorkingHours_flows.joblib",
+    "Thursday-WorkingHours_flows.joblib",
+    "Tuesday-WorkingHours_flows.joblib",
+    "Wednesday-workingHours_flows.joblib",
+    "donbot_eve.json",
+    "normal_eve.json",
+    "normal_benign_ctu13_eve.json"
+  ],
+  "label_distribution": {
+    "normal": 165616,
+    "DoS": 22429,
+    "Probe": 12471,
+    "R2L": 10579,
+    "U2R": 4000
+  }
+}

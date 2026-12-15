@@ -1,0 +1,31 @@
+{
+  "classes": [
+    "normal",
+    "DoS",
+    "Probe",
+    "R2L",
+    "U2R"
+  ],
+  "chosen_threshold": 0.9,
+  "holdout_accuracy": 99.934,
+  "holdout_macro_f1": 99.832,
+  "holdout_weighted_f1": 99.934,
+  "holdout_accuracy_thresholded": 99.7261,
+  "holdout_fpr_at_chosen": 0.0031,
+  "train_rows": 163571,
+  "test_rows": 40893,
+  "source_files": [
+    "Friday-WorkingHours_flows.joblib",
+    "Monday-WorkingHours_flows.joblib",
+    "Thursday-WorkingHours_flows.joblib",
+    "Tuesday-WorkingHours_flows.joblib",
+    "Wednesday-workingHours_flows.joblib"
+  ],
+  "label_distribution": {
+    "normal": 163564,
+    "DoS": 22429,
+    "Probe": 12471,
+    "U2R": 3000,
+    "R2L": 3000
+  }
+}

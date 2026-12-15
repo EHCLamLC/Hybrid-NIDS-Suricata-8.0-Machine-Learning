@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOC Phát Hiện Xâm Nhập Mạng</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --surface-0: #0d0d0d;
+    --surface-1: #1a1a19;
+    --surface-2: #232322;
+    --border: rgba(255,255,255,0.10);
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --grid: #2c2c2a;
+    --s1: #3987e5;
+    --s2: #d95926;
+    --s3: #199e70;
+    --s4: #c98500;
+    --s5: #d55181;
+    --good: #0ca30c;
+    --warning: #fab219;
+    --serious: #ec835a;
+    --critical: #d03b3b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--surface-0);
+    color: var(--text-primary);
+    padding: 20px;
+    min-height: 100vh;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 16px; flex-wrap: wrap;
+    padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+  }
+  h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.2px; }
+  .sub { color: var(--text-secondary); font-size: 13px; margin-top: 4px; }
+  .status-line { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+  .status-line b { color: var(--text-secondary); font-weight: 600; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 5px; }
+
+  .panel {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px; margin-bottom: 16px;
+  }
+  .panel-title { font-size: 13px; font-weight: 650; color: var(--text-secondary); margin-bottom: 12px; }
+
+  .dropzone {
+    border: 1.5px dashed #3a3a37; border-radius: 10px; padding: 26px 18px;
+    text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .dropzone:hover, .dropzone.over { border-color: var(--s1); background: rgba(57,135,229,0.06); }
+  .dropzone .big { font-size: 15px; font-weight: 600; }
+  .dropzone .hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  select, button {
+    font: inherit; font-size: 13px;
+    background: var(--surface-2); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 7px; padding: 8px 12px;
+  }
+  button { cursor: pointer; font-weight: 600; }
+  button.primary { background: var(--s1); border-color: var(--s1); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 14px; }
+  .tile .label { font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--text-muted); }
+  .tile .value { font-size: 26px; font-weight: 650; margin-top: 6px; }
+  .tile .note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  .bar-row { display: grid; grid-template-columns: 150px 1fr 56px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .track { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 4px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; padding: 8px 10px; color: var(--text-muted); font-weight: 600;
+       border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface-1); }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--grid); }
+  tbody tr:hover { background: var(--surface-2); }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+  .table-wrap { max-height: 520px; overflow: auto; }
+
+  .tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px;
+         border-radius: 999px; font-size: 11px; font-weight: 650; }
+  .tag.CORROBORATED { background: rgba(208,59,59,.18); color: #ff8f8f; }
+  .tag.ZERO_DAY { background: rgba(250,178,25,.16); color: #ffd27a; }
+  .tag.SIGNATURE { background: rgba(213,81,129,.18); color: #f4a3c0; }
+  .tag.BENIGN { background: rgba(12,163,12,.14); color: #7fd97f; }
+
+  .progress { height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; margin-top: 10px; }
+  .progress > div { height: 100%; width: 0; background: var(--s1); transition: width .3s; }
+  .msg { font-size: 12.5px; color: var(--text-secondary); margin-top: 8px; }
+  .err { color: #ff9b9b; }
+  #export-bar { margin-top: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .dl {
+    display: inline-block; text-decoration: none; font-size: 13px; font-weight: 650;
+    background: var(--s3); color: #fff; padding: 9px 14px; border-radius: 7px;
+  }
+  .dl:hover { filter: brightness(1.1); }
+  #export-bar .hint { font-size: 12px; color: var(--text-muted); }
+
+  .live-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pill { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .pill.on { background: rgba(12,163,12,.18); color: #7fd97f; }
+  .pill.starting { background: rgba(250,178,25,.18); color: #ffd27a; }
+  .pill.off { background: rgba(255,255,255,.07); color: var(--text-muted); }
+  .pill.err { background: rgba(208,59,59,.18); color: #ff9b9b; }
+  .live-stats { display: flex; gap: 22px; flex-wrap: wrap; margin: 12px 0 4px; }
+  .live-stats div { font-size: 12px; color: var(--text-muted); }
+  .live-stats b { display: block; font-size: 20px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .live-feed { max-height: 320px; overflow: auto; margin-top: 10px; }
+  .live-feed table { font-size: 12px; }
+  .empty { padding: 18px; text-align: center; color: var(--text-muted); font-size: 12.5px; }
+  @media (max-width: 640px) {
+    body { padding: 14px; }
+    .bar-row { grid-template-columns: 110px 1fr 48px; }
+  }
+
+  /* SIEM Visual Overview (QRadar-style 3 charts) */
+  .soc-analytics {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+  }
+  .analytics-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .toolbar-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toolbar-title .badge {
+    background: rgba(139, 92, 246, 0.2);
+    color: #c4b5fd;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .toolbar-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .btn-toggle {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all .15s ease;
+  }
+  .btn-toggle.active {
+    background: var(--s1);
+    border-color: var(--s1);
+    color: #fff;
+  }
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 980px) {
+    .analytics-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .chart-card {
+    background: #141413;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    min-height: 290px;
+    position: relative;
+  }
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .chart-title {
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--text-primary);
+  }
+  .chart-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .chart-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 200px;
+  }
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    justify-content: center;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-box {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+  }
+  .chart-tooltip {
+    position: absolute;
+    background: rgba(15, 15, 15, 0.95);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: #fff;
+    pointer-events: none;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    display: none;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SOC — Phát Hiện Xâm Nhập Mạng</h1>
+    <div class="sub">Suricata 8.0 (chữ ký) + Random Forest 41 đặc trưng (bất thường)</div>
+  </div>
+  <div class="status-line">
+    <span><span class="dot"></span><b id="st-status">đang kết nối…</b></span>
+    <span>Suricata <b id="st-suricata">—</b></span>
+    <span>Luật <b id="st-rules">—</b></span>
+  </div>
+</header>
+
+<!-- SIEM Analytics Overview (3 Visual Charts) -->
+<div class="soc-analytics">
+  <div class="analytics-toolbar">
+    <div class="toolbar-title">
+      <span>Trực quan hóa Cảnh báo SIEM (QRadar-Style Overview)</span>
+      <span class="badge" id="chart-source-badge">Đang chuẩn bị</span>
+    </div>
+    <div class="toolbar-controls">
+      <span>Nguồn:</span>
+      <button class="btn-toggle active" id="btn-src-pcap">Dữ liệu PCAP</button>
+      <button class="btn-toggle" id="btn-src-live">Giám sát Live</button>
+      <span style="margin-left:8px">Hiển thị:</span>
+      <button class="btn-toggle active" id="btn-mode-offenses">Cảnh báo</button>
+      <button class="btn-toggle" id="btn-mode-all">Tất cả luồng</button>
+    </div>
+  </div>
+
+  <div class="analytics-grid">
+    <!-- Chart 1: Magnitude -->
+    <div class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title">Offenses by Magnitude</div>
+        <div class="chart-sub" id="c1-total">—</div>
+      </div>
+      <div class="chart-body" id="chart-magnitude"></div>
+      <div class="chart-legend" id="legend-magnitude"></div>
+    </div>
+
+    <!-- Chart 2: Assignee / Mechanism -->
+    <div class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title">Offenses by Assignee</div>
+        <div class="chart-sub" id="c2-total">Theo cơ chế / phụ trách</div>
+      </div>
+      <div class="chart-body" id="chart-assignee"></div>
+      <div class="chart-legend" id="legend-assignee"></div>
+    </div>
+
+    <!-- Chart 3: Type / Category -->
+    <div class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title">Offenses by Type</div>
+        <div class="chart-sub" id="c3-total">Phân loại tấn công</div>
+      </div>
+      <div class="chart-body" id="chart-type"></div>
+      <div class="chart-legend" id="legend-type"></div>
+    </div>
+  </div>
+</div>
+<div id="chart-tip" class="chart-tooltip"></div>
+
+<div class="panel">
+  <div class="live-head">
+    <div class="panel-title" style="margin:0">Giám sát lưu lượng trực tiếp</div>
+    <span class="pill off" id="live-pill">đang dừng</span>
+  </div>
+
+  <div class="row">
+    <label class="sub" for="iface">Card mạng:</label>
+    <select id="iface"></select>
+    <button class="primary" id="live-start">Bắt đầu giám sát</button>
+    <button id="live-stop" disabled>Dừng</button>
+    <button id="live-demo">Sinh lưu lượng demo</button>
+  </div>
+
+  <div class="live-stats">
+    <div>Tổng luồng<b id="lv-flows">0</b></div>
+    <div>Cảnh báo<b id="lv-alerts">0</b></div>
+    <div>Đồng thuận<b id="lv-corr">0</b></div>
+    <div>ML bắt<b id="lv-zero">0</b></div>
+    <div>Luật bắt<b id="lv-sig">0</b></div>
+  </div>
+
+  <div class="msg" id="live-msg">
+    Chọn card mạng rồi bấm Bắt đầu. Trong WSL2, <b>eth0</b> chỉ thấy lưu lượng của chính WSL,
+    không thấy lưu lượng Windows. Dùng nút "Sinh lưu lượng demo" để thấy kết quả ngay.
+  </div>
+
+  <div class="live-feed">
+    <table>
+      <thead>
+        <tr>
+          <th>Giờ</th><th>Nguồn → Đích</th><th>Proto</th><th>Dịch vụ</th>
+          <th>Byte</th><th>Điểm</th><th>Lớp</th><th>Cơ chế</th><th>Chữ ký</th>
+        </tr>
+      </thead>
+      <tbody id="live-rows">
+        <tr><td colspan="9" class="empty">Chưa có cảnh báo nào.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">Phân tích file PCAP</div>
+  <div class="dropzone" id="drop">
+    <div class="big">Kéo file .pcap vào đây, hoặc bấm để chọn</div>
+    <div class="hint">Hỗ trợ .pcap / .pcapng, tối đa 200 MB. File được xử lý cục bộ qua Suricata trong WSL.</div>
+    <input type="file" id="file" accept=".pcap,.pcapng,.cap" hidden>
+  </div>
+
+  <div class="row">
+    <label class="sub" for="model">Mô hình:</label>
+    <select id="model">
+      <option value="system_traffic_ids_fpr05.joblib">system_traffic_ids_fpr05.joblib (ngưỡng 0.7367)</option>
+      <option value="system_traffic_ids.joblib">system_traffic_ids.joblib (ngưỡng 0.5043)</option>
+    </select>
+    <label class="sub" for="sample">hoặc chọn PCAP mẫu:</label>
+    <select id="sample"><option value="">— chọn —</option></select>
+    <button class="primary" id="run" disabled>Phân tích</button>
+  </div>
+
+  <div class="progress" id="prog-wrap" hidden><div id="prog"></div></div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div class="panel" id="result-panel" hidden>
+  <div class="panel-title">Kết quả phân tích</div>
+  <div class="tiles" id="tiles"></div>
+  <div id="export-bar" hidden></div>
+  <div id="bars" style="margin-top:18px"></div>
+</div>
+
+<div class="panel" id="table-panel" hidden>
+  <div class="panel-title">Luồng mạng theo mức ưu tiên</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Giờ</th><th>Nguồn → Đích</th><th>Proto</th><th>Dịch vụ</th>
+          <th>Cờ</th><th>Byte</th><th>Điểm</th><th>Lớp</th><th>Cơ chế</th><th>Chữ ký</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let selectedFile = null;
+let pollTimer = null;
+
+const FUSION_LABEL = {
+  CORROBORATED: "Đồng thuận",
+  ZERO_DAY: "ML bắt",
+  SIGNATURE: "Luật bắt",
+  BENIGN: "Sạch"
+};
+const CAT_COLOR = { DoS: "--s2", Probe: "--s4", R2L: "--s5", U2R: "--s1", normal: "--s3" };
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  return res.json();
+}
+
+async function loadStatus() {
+  try {
+    const s = await api("/api/status");
+    $("st-status").textContent = "hoạt động";
+    $("st-suricata").textContent = (s.suricata || "").replace("This is ", "");
+    $("st-rules").textContent = Number(s.rules || 0).toLocaleString("vi-VN");
+  } catch (e) {
+    $("st-status").textContent = "mất kết nối";
+  }
+}
+
+async function loadModels() {
+  const models = await api("/api/models");
+  const sel = $("model");
+  sel.innerHTML = "";
+  for (const m of models) {
+    const o = document.createElement("option");
+    o.value = m.name;
+    let badge = "";
+    if (m.name.includes("v5_optimal")) badge = " ★ OOD 66.4% [Khuyên dùng]";
+    o.textContent = `${m.name} (ngưỡng ${m.threshold})${badge}`;
+    if (m.name === "system_traffic_ids_v5_optimal.joblib") o.selected = true;
+    sel.appendChild(o);
+  }
+}
+
+async function loadSamples() {
+  const samples = await api("/api/samples");
+  const sel = $("sample");
+  for (const s of samples) {
+    const o = document.createElement("option");
+    o.value = s.rel;
+    o.textContent = `${s.name} (${s.mb} MB)`;
+    sel.appendChild(o);
+  }
+}
+
+function setBusy(on, text) {
+  $("run").disabled = on;
+  $("prog-wrap").hidden = !on;
+  $("msg").className = "msg";
+  $("msg").textContent = text || "";
+  if (!on) $("prog").style.width = "0%";
+}
+
+function startPoll(jobId) {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    const job = await api(`/api/job/${jobId}`);
+    if (job.error && !job.result) {
+      setBusy(false, job.error);
+      clearInterval(pollTimer);
+      return;
+    }
+    $("prog").style.width = (job.progress || 0) + "%";
+    $("msg").textContent = job.step || "";
+    if (job.status === "done" || job.status === "error") {
+      clearInterval(pollTimer);
+      setBusy(false, "");
+      if (job.result && job.result.error) {
+        $("msg").className = "msg err";
+        $("msg").textContent = job.result.error;
+      } else if (job.result) {
+        render(job.result);
+      }
+    }
+  }, 700);
+}
+
+function tile(label, value, note) {
+  return `<div class="tile"><div class="label">${label}</div>
+    <div class="value">${value}</div><div class="note">${note || ""}</div></div>`;
+}
+
+function render(r) {
+  $("result-panel").hidden = false;
+  $("table-panel").hidden = false;
+
+  $("tiles").innerHTML = [
+    tile("Tổng luồng", r.flows.toLocaleString("vi-VN"), r.pcap),
+    tile("Cảnh báo", r.alerts.toLocaleString("vi-VN"),
+         `${(r.alert_rate * 100).toFixed(1)}% luồng bị gắn cờ`),
+    tile("Luồng sạch", r.benign.toLocaleString("vi-VN"), "không cảnh báo"),
+    tile("Thời gian xử lý", r.elapsed + " giây", `mô hình ${r.model}`),
+  ].join("");
+
+  const cat = r.by_category || {};
+  const max = Math.max(1, ...Object.values(cat));
+  const order = ["DoS", "Probe", "R2L", "U2R", "normal"];
+  $("bars").innerHTML = order.filter(c => cat[c]).map(c => {
+    const v = cat[c];
+    const color = `var(${CAT_COLOR[c] || "--s3"})`;
+    return `<div class="bar-row">
+      <span>${c}</span>
+      <div class="track"><div class="fill" style="width:${(v / max * 100).toFixed(1)}%;background:${color}"></div></div>
+      <span class="num">${v.toLocaleString("vi-VN")}</span>
+    </div>`;
+  }).join("");
+
+  $("rows").innerHTML = (r.rows || []).map(f => `
+    <tr>
+      <td class="mono">${f.time}</td>
+      <td class="mono">${f.src} → ${f.dst}</td>
+      <td>${f.proto}</td>
+      <td>${f.service}</td>
+      <td>${f.flag}</td>
+      <td class="num">${f.bytes.toLocaleString("vi-VN")}</td>
+      <td class="num">${f.score.toFixed(3)}</td>
+      <td>${f.category}</td>
+      <td><span class="tag ${f.fusion}">${FUSION_LABEL[f.fusion] || f.fusion}</span></td>
+      <td class="mono">${f.signature || "—"}</td>
+    </tr>`).join("");
+
+  if (r.truncated) {
+    $("msg").textContent = `Chỉ hiển thị 300 luồng đầu theo mức ưu tiên, tổng ${r.flows} luồng.`;
+  }
+
+  const bar = $("export-bar");
+  if (r.csv) {
+    bar.hidden = false;
+    bar.innerHTML = `<a class="dl" href="/download/${encodeURIComponent(r.csv)}">
+        Tải CSV đầy đủ (${r.flows.toLocaleString("vi-VN")} luồng)</a>
+      <span class="hint">Mở bằng Excel để xem và lọc theo lớp, điểm, cơ chế.</span>`;
+  } else {
+    bar.hidden = true;
+    bar.innerHTML = "";
+  }
+
+  // Cap nhat 3 bieu do truc quan SIEM theo ket qua PCAP moi nhat
+  lastPcapResult = r;
+  currentSource = "pcap";
+  if ($("btn-src-pcap")) {
+    $("btn-src-pcap").classList.add("active");
+    $("btn-src-live").classList.remove("active");
+  }
+  updateAnalyticsCharts();
+}
+
+$("drop").addEventListener("click", () => $("file").click());
+$("drop").addEventListener("dragover", (e) => { e.preventDefault(); $("drop").classList.add("over"); });
+$("drop").addEventListener("dragleave", () => $("drop").classList.remove("over"));
+$("drop").addEventListener("drop", (e) => {
+  e.preventDefault();
+  $("drop").classList.remove("over");
+  if (e.dataTransfer.files.length) {
+    selectedFile = e.dataTransfer.files[0];
+    $("msg").textContent = `Đã chọn: ${selectedFile.name}`;
+    $("run").disabled = false;
+  }
+});
+$("file").addEventListener("change", (e) => {
+  if (e.target.files.length) {
+    selectedFile = e.target.files[0];
+    $("msg").textContent = `Đã chọn: ${selectedFile.name}`;
+    $("run").disabled = false;
+  }
+});
+$("sample").addEventListener("change", (e) => {
+  if (e.target.value) {
+    selectedFile = null;
+    $("msg").textContent = `PCAP mẫu: ${e.target.options[e.target.selectedIndex].text}`;
+    $("run").disabled = false;
+  }
+});
+
+$("run").addEventListener("click", async () => {
+  const model = $("model").value;
+  setBusy(true, "Đang gửi…");
+  try {
+    if (selectedFile) {
+      const fd = new FormData();
+      fd.append("pcap", selectedFile);
+      const res = await fetch("/api/upload_pcap", {
+        method: "POST",
+        body: fd,
+        headers: { "X-Model": model }
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      startPoll(data.job_id);
+    } else {
+      const path = $("sample").value;
+      const data = await api("/api/analyze_sample", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path, model })
+      });
+      if (data.error) throw new Error(data.error);
+      startPoll(data.job_id);
+    }
+  } catch (err) {
+    setBusy(false, "");
+    $("msg").className = "msg err";
+    $("msg").textContent = "Lỗi: " + err.message;
+  }
+});
+
+loadStatus();
+loadModels();
+loadSamples();
+setInterval(loadStatus, 15000);
+
+// ---------------------------------------------------------------- live mode
+let liveTimer = null;
+
+function livePill(state, text) {
+  const el = $("live-pill");
+  el.className = "pill " + state;
+  el.textContent = text;
+}
+
+function liveRows(events) {
+  if (!events || !events.length) {
+    $("live-rows").innerHTML =
+      `<tr><td colspan="9" class="empty">Chưa có cảnh báo nào.</td></tr>`;
+    return;
+  }
+  $("live-rows").innerHTML = events.map(f => `
+    <tr>
+      <td class="mono">${f.time}</td>
+      <td class="mono">${f.src} → ${f.dst}</td>
+      <td>${f.proto}</td>
+      <td>${f.service}</td>
+      <td class="num">${Number(f.bytes).toLocaleString("vi-VN")}</td>
+      <td class="num">${Number(f.score).toFixed(3)}</td>
+      <td>${f.category}</td>
+      <td><span class="tag ${f.fusion}">${FUSION_LABEL[f.fusion] || f.fusion}</span></td>
+      <td class="mono">${f.signature || "—"}</td>
+    </tr>`).join("");
+}
+
+function livePaint(snap) {
+  const st = snap.stats || {};
+  $("lv-flows").textContent = (st.flows || 0).toLocaleString("vi-VN");
+  $("lv-alerts").textContent = (st.alerts || 0).toLocaleString("vi-VN");
+  $("lv-corr").textContent = (st.corroborated || 0).toLocaleString("vi-VN");
+  $("lv-zero").textContent = (st.zero_day || 0).toLocaleString("vi-VN");
+  $("lv-sig").textContent = (st.signature || 0).toLocaleString("vi-VN");
+
+  if (snap.error) {
+    livePill("err", "lỗi");
+    $("live-msg").className = "msg err";
+    $("live-msg").textContent = snap.error;
+    $("live-start").disabled = false;
+    $("live-stop").disabled = true;
+    return;
+  }
+
+  if (snap.running) {
+    livePill("on", `đang giám sát ${snap.interface || ""}`);
+    $("live-msg").className = "msg";
+    $("live-msg").textContent =
+      `Bắt đầu lúc ${snap.started || "—"}, mô hình ${snap.model || "—"}.`;
+    $("live-start").disabled = true;
+    $("live-stop").disabled = false;
+  } else if (snap.starting) {
+    livePill("starting", "đang khởi động…");
+    $("live-msg").className = "msg";
+    $("live-msg").textContent = "Đang nạp luật Suricata trong WSL (~15 giây), vui lòng đợi…";
+    $("live-start").disabled = true;
+    $("live-stop").disabled = false;
+  } else {
+    livePill("off", "đang dừng");
+    $("live-start").disabled = false;
+    $("live-stop").disabled = true;
+  }
+
+  liveRows((snap.events || []).slice().reverse());
+  lastLiveSnapshot = snap;
+  if (currentSource === "live") {
+    updateAnalyticsCharts();
+  }
+}
+
+async function livePoll() {
+  try {
+    const snap = await api("/api/live/events");
+    livePaint(snap);
+  } catch (e) {
+    livePill("err", "mất kết nối");
+  }
+}
+
+async function loadInterfaces() {
+  try {
+    const r = await api("/api/interfaces");
+    const sel = $("iface");
+    sel.innerHTML = "";
+    for (const name of (r.interfaces || [])) {
+      const o = document.createElement("option");
+      o.value = name;
+      o.textContent = name;
+      if (name === r.default) o.selected = true;
+      sel.appendChild(o);
+    }
+  } catch (e) {
+    $("iface").innerHTML = `<option value="eth0">eth0</option>`;
+  }
+}
+
+$("live-start").addEventListener("click", async () => {
+  livePill("starting", "đang khởi động…");
+  $("live-msg").className = "msg";
+  $("live-msg").textContent = "Đang khởi động Suricata trong WSL… (khoảng 15 giây)";
+  $("live-start").disabled = true;
+  $("live-stop").disabled = false;
+  try {
+    const r = await api("/api/live/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ interface: $("iface").value, model: $("model").value })
+    });
+    if (r.error) throw new Error(r.error);
+    clearInterval(liveTimer);
+    liveTimer = setInterval(livePoll, 1500);
+    livePoll();
+  } catch (err) {
+    $("live-msg").className = "msg err";
+    $("live-msg").textContent = "Lỗi: " + err.message;
+    if (err.message && err.message.includes("Dang giam sat")) {
+      livePill("on", "đang giám sát");
+      $("live-start").disabled = true;
+      $("live-stop").disabled = false;
+    } else {
+      livePill("err", "lỗi");
+      $("live-start").disabled = false;
+      $("live-stop").disabled = true;
+    }
+  }
+});
+
+$("live-stop").addEventListener("click", async () => {
+  livePill("off", "đang dừng…");
+  $("live-msg").textContent = "Đang dừng…";
+  $("live-stop").disabled = true;
+  try {
+    await api("/api/live/stop", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  } catch (e) {}
+  clearInterval(liveTimer);
+  liveTimer = setInterval(livePoll, 2000);
+  setTimeout(livePoll, 500);
+});
+
+$("live-demo").addEventListener("click", async () => {
+  $("live-msg").className = "msg";
+  $("live-msg").textContent =
+    "Đã xếp hàng sinh lưu lượng demo. Sẽ bắn sau khi Suricata nạp xong luật (~15 giây)…";
+  try {
+    await api("/api/trigger_traffic", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenario: "all" })
+    });
+  } catch (e) {}
+});
+
+loadInterfaces();
+livePoll();
+setInterval(() => { if (!liveTimer) livePoll(); }, 5000);
+
+// =========================================================================
+// SIEM Analytics Overview Visual Charts (QRadar-Style 3 Charts)
+// =========================================================================
+let currentSource = "pcap";      // "pcap" or "live"
+let currentViewMode = "offenses"; // "offenses" or "all"
+let lastPcapResult = null;
+let lastLiveSnapshot = null;
+
+// Baseline demonstration data matching QRadar reference style upon first load
+const BASELINE_DATA = {
+  badge: "PCAP: eternalromance (Baseline SOC)",
+  totalAlerts: 148,
+  totalFlows: 200,
+  magnitude: [
+    { label: "High", value: 1, color: "#ef4444" },
+    { label: "Medium", value: 147, color: "#f97316" }
+  ],
+  assignee: [
+    { label: "Đồng thuận", value: 148, color: "#8b5cf6" },
+    { label: "ML bắt", value: 2, color: "#8b5cf6" },
+    { label: "Luật bắt", value: 14, color: "#8b5cf6" }
+  ],
+  typeOffenses: [
+    { label: "DoS", value: 41, color: "#8b5cf6" },
+    { label: "Probe", value: 36, color: "#38bdf8" },
+    { label: "R2L", value: 12, color: "#10b981" },
+    { label: "U2R", value: 11, color: "#f472b6" }
+  ],
+  typeAll: [
+    { label: "DoS", value: 41, color: "#8b5cf6" },
+    { label: "Probe", value: 36, color: "#38bdf8" },
+    { label: "R2L", value: 12, color: "#10b981" },
+    { label: "U2R", value: 11, color: "#f472b6" },
+    { label: "normal", value: 52, color: "#64748b" }
+  ]
+};
+
+function polar(cx, cy, r, deg) {
+  const rad = (deg - 90) * Math.PI / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+
+function getNiceCeil(maxVal) {
+  if (maxVal <= 5) return 5;
+  if (maxVal <= 10) return 10;
+  if (maxVal <= 25) return 25;
+  if (maxVal <= 50) return 50;
+  if (maxVal <= 100) return 100;
+  if (maxVal <= 150) return 150;
+  if (maxVal <= 200) return 200;
+  if (maxVal <= 500) return 500;
+  const exp = Math.pow(10, Math.floor(Math.log10(maxVal)));
+  const frac = maxVal / exp;
+  let mult = 1;
+  if (frac <= 1.5) mult = 1.5;
+  else if (frac <= 2) mult = 2;
+  else if (frac <= 3) mult = 3;
+  else if (frac <= 5) mult = 5;
+  else if (frac <= 8) mult = 8;
+  else mult = 10;
+  return Math.ceil(mult * exp);
+}
+
+function renderDonut(containerId, legendId, data, emptyMsg = "Không có cảnh báo") {
+  const container = $(containerId);
+  const legend = $(legendId);
+  if (!container) return;
+
+  const total = data.reduce((sum, d) => sum + d.value, 0);
+  if (total === 0) {
+    container.innerHTML = `<div style="color:var(--text-muted);font-size:12px">${emptyMsg}</div>`;
+    if (legend) legend.innerHTML = "";
+    return;
+  }
+
+  const w = 310, h = 210;
+  const cx = 155, cy = 100;
+  const rOut = 66, rIn = 42;
+
+  let paths = [];
+  let callouts = [];
+  let curAngle = 0;
+
+  const activeSlices = data.filter(d => d.value > 0);
+  if (activeSlices.length === 1) {
+    const d = activeSlices[0];
+    const rMid = (rOut + rIn) / 2;
+    paths.push(`
+      <circle cx="${cx}" cy="${cy}" r="${rMid}" fill="none" stroke="${d.color}" stroke-width="${rOut - rIn}"
+        data-label="${d.label}" data-val="${d.value}" data-pct="100" class="donut-slice"/>
+    `);
+    callouts.push(`
+      <path d="M ${cx} ${cy - rOut - 4} L ${cx} ${cy - rOut - 18} L ${cx + 18} ${cy - rOut - 18}" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+      <text x="${cx + 22}" y="${cy - rOut - 15}" fill="#f0efec" font-size="11" font-weight="650">100%</text>
+    `);
+  } else {
+    data.forEach(d => {
+      if (d.value <= 0) return;
+      const span = (d.value / total) * 360;
+      const startAngle = curAngle;
+      const endAngle = curAngle + span;
+      curAngle = endAngle;
+
+      const p1 = polar(cx, cy, rOut, startAngle);
+      const p2 = polar(cx, cy, rOut, endAngle);
+      const p3 = polar(cx, cy, rIn, endAngle);
+      const p4 = polar(cx, cy, rIn, startAngle);
+      const largeArc = span > 180 ? 1 : 0;
+
+      const pathData = [
+        `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`,
+        `A ${rOut} ${rOut} 0 ${largeArc} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
+        `L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`,
+        `A ${rIn} ${rIn} 0 ${largeArc} 0 ${p4.x.toFixed(1)} ${p4.y.toFixed(1)}`,
+        "Z"
+      ].join(" ");
+
+      const pct = (d.value / total) * 100;
+      paths.push(`
+        <path d="${pathData}" fill="${d.color}" stroke="#141413" stroke-width="2"
+          data-label="${d.label}" data-val="${d.value}" data-pct="${pct.toFixed(1)}" class="donut-slice" style="cursor:pointer;transition:transform .1s"/>
+      `);
+
+      // Leader callout line (if slice >= 0.5%)
+      if (pct >= 0.5) {
+        const midDeg = startAngle + span / 2;
+        const rad = (midDeg - 90) * Math.PI / 180;
+        const isRight = Math.cos(rad) >= 0;
+
+        const x1 = cx + (rOut + 3) * Math.cos(rad);
+        const y1 = cy + (rOut + 3) * Math.sin(rad);
+        const x2 = cx + (rOut + 18) * Math.cos(rad);
+        const y2 = cy + (rOut + 18) * Math.sin(rad);
+        const x3 = x2 + (isRight ? 16 : -16);
+        const y3 = y2;
+
+        const pctText = pct >= 10 ? `${Math.round(pct)}%` : `${pct.toFixed(0)}%`;
+        callouts.push(`
+          <path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)}"
+            fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="1.1"/>
+          <text x="${(x3 + (isRight ? 4 : -4)).toFixed(1)}" y="${(y3 + 4).toFixed(1)}"
+            text-anchor="${isRight ? 'start' : 'end'}" fill="#e2e8f0" font-size="11" font-weight="600">${pctText}</text>
+        `);
+      }
+    });
+  }
+
+  container.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" style="overflow:visible">
+      <g>${paths.join("")}</g>
+      <g>${callouts.join("")}</g>
+    </svg>
+  `;
+
+  if (legend) {
+    legend.innerHTML = data.filter(d => d.value > 0).map(d => `
+      <div class="legend-item" title="${d.label}: ${d.value} (${((d.value/total)*100).toFixed(1)}%)">
+        <span class="legend-box" style="background:${d.color}"></span>
+        <span>${d.label}</span>
+      </div>
+    `).join("");
+  }
+}
+
+function renderBarChart(containerId, legendId, data) {
+  const container = $(containerId);
+  const legend = $(legendId);
+  if (!container) return;
+
+  const rawMax = Math.max(1, ...data.map(d => d.value));
+  const yCeil = getNiceCeil(rawMax);
+
+  const w = 310, h = 210;
+  const padLeft = 40, padRight = 15, padTop = 20, padBottom = 35;
+  const plotW = w - padLeft - padRight;
+  const plotH = h - padTop - padBottom;
+
+  const ySteps = 5;
+  let gridLines = [];
+  let yLabels = [];
+
+  for (let i = 0; i <= ySteps; i++) {
+    const val = Math.round((yCeil / ySteps) * i);
+    const y = padTop + plotH - (val / yCeil) * plotH;
+    gridLines.push(`<line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${w - padRight}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>`);
+    yLabels.push(`<text x="${padLeft - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#898781" font-size="10.5">${val}</text>`);
+  }
+
+  const numBars = data.length;
+  const slotW = plotW / Math.max(numBars, 1);
+  const barW = Math.min(36, Math.max(16, slotW * 0.45));
+
+  let bars = [];
+  let xLabels = [];
+
+  data.forEach((d, i) => {
+    const bx = padLeft + i * slotW + (slotW - barW) / 2;
+    const barH = (d.value / yCeil) * plotH;
+    const by = padTop + plotH - barH;
+    const color = d.color || "#8b5cf6";
+
+    bars.push(`
+      <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW}" height="${barH.toFixed(1)}"
+        fill="${color}" rx="3" data-label="${d.label}" data-val="${d.value}" class="bar-rect" style="cursor:pointer;transition:height .2s ease, y .2s ease"/>
+      <text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 5).toFixed(1)}" text-anchor="middle" fill="#f0efec" font-size="10.5" font-weight="600">${d.value}</text>
+    `);
+
+    const shortLabel = d.label.length > 12 ? d.label.slice(0, 10) + "…" : d.label;
+    xLabels.push(`
+      <text x="${(bx + barW / 2).toFixed(1)}" y="${h - 10}" text-anchor="middle" fill="#c3c2b7" font-size="11">${shortLabel}</text>
+    `);
+  });
+
+  container.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" style="overflow:visible">
+      <g>${gridLines.join("")}</g>
+      <g>${yLabels.join("")}</g>
+      <g>${bars.join("")}</g>
+      <g>${xLabels.join("")}</g>
+    </svg>
+  `;
+
+  if (legend) {
+    legend.innerHTML = data.map(d => `
+      <div class="legend-item" title="${d.label}: ${d.value}">
+        <span class="legend-box" style="background:${d.color || '#8b5cf6'}"></span>
+        <span>${d.label}</span>
+      </div>
+    `).join("");
+  }
+}
+
+// Tooltip logic
+const tip = $("chart-tip");
+document.addEventListener("mouseover", (e) => {
+  const t = e.target;
+  if (t.classList.contains("donut-slice") || t.classList.contains("bar-rect")) {
+    const label = t.getAttribute("data-label");
+    const val = t.getAttribute("data-val");
+    const pct = t.getAttribute("data-pct");
+    tip.innerHTML = `<b>${label}</b>: ${Number(val).toLocaleString("vi-VN")} luồng${pct ? ` (${pct}%)` : ""}`;
+    tip.style.display = "block";
+  }
+});
+document.addEventListener("mousemove", (e) => {
+  if (tip.style.display === "block") {
+    tip.style.left = (e.pageX + 12) + "px";
+    tip.style.top = (e.pageY + 12) + "px";
+  }
+});
+document.addEventListener("mouseout", (e) => {
+  if (e.target.classList.contains("donut-slice") || e.target.classList.contains("bar-rect")) {
+    tip.style.display = "none";
+  }
+});
+
+function updateAnalyticsCharts() {
+  let badgeText = "";
+  let magData = [];
+  let assigneeData = [];
+  let typeData = [];
+  let alertCount = 0;
+
+  if (currentSource === "pcap") {
+    const data = lastPcapResult;
+    if (data) {
+      badgeText = `PCAP: ${data.pcap} (Mô hình: ${data.model})`;
+      alertCount = data.alerts || 0;
+      $("c1-total").textContent = `${alertCount.toLocaleString("vi-VN")} cảnh báo`;
+
+      // 1. Magnitude
+      const sev = data.by_severity || {};
+      const crit = sev.CRITICAL || sev.critical || 0;
+      const high = sev.HIGH || sev.high || 0;
+      const med = sev.MEDIUM || sev.medium || 0;
+      const low = sev.LOW || sev.low || 0;
+      magData = [
+        { label: "Critical", value: crit, color: "#ef4444" },
+        { label: "High", value: high, color: "#f97316" },
+        { label: "Medium", value: med, color: "#fab219" },
+        { label: "Low", value: low, color: "#38bdf8" }
+      ];
+
+      // 2. Assignee / Mechanism
+      const fus = data.by_fusion || {};
+      assigneeData = [
+        { label: "Đồng thuận", value: fus.CORROBORATED || 0, color: "#8b5cf6" },
+        { label: "ML bắt", value: fus.ZERO_DAY || 0, color: "#8b5cf6" },
+        { label: "Luật bắt", value: fus.SIGNATURE || 0, color: "#8b5cf6" }
+      ];
+
+      // 3. Type
+      const cat = data.by_category || {};
+      typeData = [
+        { label: "DoS", value: cat.DoS || 0, color: "#8b5cf6" },
+        { label: "Probe", value: cat.Probe || 0, color: "#38bdf8" },
+        { label: "R2L", value: cat.R2L || 0, color: "#10b981" },
+        { label: "U2R", value: cat.U2R || 0, color: "#f472b6" }
+      ];
+      if (currentViewMode === "all") {
+        typeData.push({ label: "normal", value: cat.normal || 0, color: "#64748b" });
+      }
+    } else {
+      // Use baseline demonstration data
+      badgeText = BASELINE_DATA.badge;
+      alertCount = BASELINE_DATA.totalAlerts;
+      $("c1-total").textContent = `${alertCount} cảnh báo`;
+      magData = BASELINE_DATA.magnitude;
+      assigneeData = BASELINE_DATA.assignee;
+      typeData = currentViewMode === "all" ? BASELINE_DATA.typeAll : BASELINE_DATA.typeOffenses;
+    }
+  } else {
+    // Live stream mode
+    const snap = lastLiveSnapshot;
+    const events = (snap && snap.events) ? snap.events : [];
+    badgeText = `Giám sát trực tiếp: ${snap && snap.interface ? snap.interface : 'eth0'}`;
+    alertCount = (snap && snap.stats) ? (snap.stats.alerts || 0) : 0;
+    $("c1-total").textContent = `${alertCount.toLocaleString("vi-VN")} cảnh báo`;
+
+    if (events.length > 0) {
+      let sevMap = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
+      let catMap = { DoS: 0, Probe: 0, R2L: 0, U2R: 0, normal: 0 };
+
+      for (const ev of events) {
+        const s = (ev.severity || "MEDIUM").toUpperCase();
+        if (sevMap[s] !== undefined) sevMap[s]++;
+        else sevMap["MEDIUM"]++;
+
+        const c = ev.category || "normal";
+        if (catMap[c] !== undefined) catMap[c]++;
+      }
+
+      magData = [
+        { label: "Critical", value: sevMap.CRITICAL, color: "#ef4444" },
+        { label: "High", value: sevMap.HIGH, color: "#f97316" },
+        { label: "Medium", value: sevMap.MEDIUM, color: "#fab219" },
+        { label: "Low", value: sevMap.LOW, color: "#38bdf8" }
+      ];
+
+      const st = snap.stats || {};
+      assigneeData = [
+        { label: "Đồng thuận", value: st.corroborated || 0, color: "#8b5cf6" },
+        { label: "ML bắt", value: st.zero_day || 0, color: "#8b5cf6" },
+        { label: "Luật bắt", value: st.signature || 0, color: "#8b5cf6" }
+      ];
+
+      typeData = [
+        { label: "DoS", value: catMap.DoS, color: "#8b5cf6" },
+        { label: "Probe", value: catMap.Probe, color: "#38bdf8" },
+        { label: "R2L", value: catMap.R2L, color: "#10b981" },
+        { label: "U2R", value: catMap.U2R, color: "#f472b6" }
+      ];
+      if (currentViewMode === "all") {
+        typeData.push({ label: "normal", value: catMap.normal, color: "#64748b" });
+      }
+    } else {
+      // Empty live state
+      magData = [
+        { label: "Critical", value: 0, color: "#ef4444" },
+        { label: "High", value: 0, color: "#f97316" },
+        { label: "Medium", value: 0, color: "#fab219" },
+        { label: "Low", value: 0, color: "#38bdf8" }
+      ];
+      assigneeData = [
+        { label: "Đồng thuận", value: 0, color: "#8b5cf6" },
+        { label: "ML bắt", value: 0, color: "#8b5cf6" },
+        { label: "Luật bắt", value: 0, color: "#8b5cf6" }
+      ];
+      typeData = [
+        { label: "DoS", value: 0, color: "#8b5cf6" },
+        { label: "Probe", value: 0, color: "#38bdf8" },
+        { label: "R2L", value: 0, color: "#10b981" },
+        { label: "U2R", value: 0, color: "#f472b6" }
+      ];
+    }
+  }
+
+  $("chart-source-badge").textContent = badgeText;
+  renderDonut("chart-magnitude", "legend-magnitude", magData, "Chưa có cảnh báo");
+  renderBarChart("chart-assignee", "legend-assignee", assigneeData);
+  renderDonut("chart-type", "legend-type", typeData, "Chưa có phân loại");
+}
+
+// Toggle button events
+$("btn-src-pcap").addEventListener("click", () => {
+  currentSource = "pcap";
+  $("btn-src-pcap").classList.add("active");
+  $("btn-src-live").classList.remove("active");
+  updateAnalyticsCharts();
+});
+
+$("btn-src-live").addEventListener("click", () => {
+  currentSource = "live";
+  $("btn-src-live").classList.add("active");
+  $("btn-src-pcap").classList.remove("active");
+  updateAnalyticsCharts();
+});
+
+$("btn-mode-offenses").addEventListener("click", () => {
+  currentViewMode = "offenses";
+  $("btn-mode-offenses").classList.add("active");
+  $("btn-mode-all").classList.remove("active");
+  updateAnalyticsCharts();
+});
+
+$("btn-mode-all").addEventListener("click", () => {
+  currentViewMode = "all";
+  $("btn-mode-all").classList.add("active");
+  $("btn-mode-offenses").classList.remove("active");
+  updateAnalyticsCharts();
+});
+
+// Render initial charts right away
+updateAnalyticsCharts();
+</script>
+</body>
+</html>

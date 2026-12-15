@@ -1,0 +1,7 @@
+,training,KDDTest+
+records,53,1231
+most common service,telnet (100%),pop_3 (61%)
+share on telnet,100%,31%
+share with flag SF,4%,97%
+share with num_failed_logins > 0,98%,38%
+median duration (s),0,4

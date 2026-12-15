@@ -1,0 +1,21 @@
+label,category,novel,records,detected,detection rate,missed
+neptune,DoS,False,4657,4657,1.0,0
+guess_passwd,R2L,False,1231,19,0.015434606011372868,1212
+mscan,Probe,True,996,885,0.8885542168674698,111
+warezmaster,R2L,False,944,410,0.4343220338983051,534
+apache2,DoS,True,737,675,0.9158751696065129,62
+satan,Probe,False,735,735,1.0,0
+processtable,DoS,True,685,206,0.3007299270072993,479
+smurf,DoS,False,665,665,1.0,0
+back,DoS,False,359,359,1.0,0
+snmpguess,R2L,True,331,5,0.015105740181268883,326
+saint,Probe,True,319,318,0.9968652037617555,1
+mailbomb,DoS,True,293,0,0.0,293
+snmpgetattack,R2L,True,178,0,0.0,178
+portsweep,Probe,False,157,157,1.0,0
+ipsweep,Probe,False,141,141,1.0,0
+httptunnel,U2R,True,133,35,0.2631578947368421,98
+nmap,Probe,False,73,73,1.0,0
+pod,DoS,False,41,40,0.975609756097561,1
+buffer_overflow,U2R,False,20,12,0.6,8
+multihop,R2L,False,18,12,0.6666666666666666,6

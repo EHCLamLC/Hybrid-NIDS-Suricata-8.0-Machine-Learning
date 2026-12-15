@@ -1,0 +1,4 @@
+﻿config,n_feat,in_dist_acc,ctu_benign_acc,ctu_attack_recall,ctu_balanced_acc,ctu_auc,ctu_mcc,tn,fp,fn,tp
+FULL41,41,0.9984,0.7943,0.0152,0.4048,0.6539,-0.3148,815,211,9033,139
+TRANSFER9,9,0.8989,0.6384,0.0262,0.3323,0.5655,-0.4252,655,371,8932,240
+TRANSFER9_SVC,10,0.9414,0.6686,0.0462,0.3574,0.6643,-0.3258,686,340,8748,424

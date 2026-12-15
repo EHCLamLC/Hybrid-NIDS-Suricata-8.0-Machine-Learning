@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suricata + ML Hybrid IDS Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(22, 30, 49, 0.75);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-cyan: #06b6d4;
+            --accent-blue: #3b82f6;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --accent-green: #10b981;
+            --accent-purple: #a855f7;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            padding: 24px;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.1) 0px, transparent 50%);
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .title-group h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge-live {
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: 700;
+            padding: 4px 8px;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-live::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-green);
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            border: none;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.25);
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        /* Metrics grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 20px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .card-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .card-subtext {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+
+        /* Content layout */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* Alert table */
+        .table-container {
+            overflow-x: auto;
+            max-height: 520px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+
+        th {
+            position: sticky;
+            top: 0;
+            background: #121929;
+            color: var(--text-secondary);
+            font-weight: 600;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1;
+        }
+
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            white-space: nowrap;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .pill-corroborated {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .pill-zeroday {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--accent-yellow);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+        }
+
+        .pill-sig {
+            background: rgba(168, 85, 247, 0.2);
+            color: var(--accent-purple);
+            border: 1px solid rgba(168, 85, 247, 0.4);
+        }
+
+        .pill-clean {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .bar-container {
+            margin-bottom: 14px;
+        }
+
+        .bar-label-group {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .progress-track {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="title-group">
+            <h1>
+                Hệ Thống Giám Sát Lưu Lượng Mạng (Hybrid IDS)
+                <span class="badge-live">Live Stream</span>
+            </h1>
+            <p class="subtitle">Suricata 8.0 Signature Engine (WSL Kali) + Machine Learning Anomaly Detector (AIC211 ch9_ids_system)</p>
+        </div>
+        <div class="action-bar">
+            <button class="btn" onclick="triggerTraffic('benign')">🌐 Lưu lượng Thường</button>
+            <button class="btn" onclick="triggerTraffic('probe')">🔍 Scan Port (Probe)</button>
+            <button class="btn" onclick="triggerTraffic('dos')">⚡ SYN Flood (DoS)</button>
+            <button class="btn btn-primary" onclick="triggerTraffic('all')">🚀 Chạy Chuỗi Tấn Công Mẫu</button>
+        </div>
+    </header>
+
+    <!-- Metrics Row -->
+    <div class="metrics-grid">
+        <div class="card">
+            <div class="card-label">Tổng Cảnh Báo Phát Hiện</div>
+            <div class="card-value" id="val-total-alerts" style="color: var(--accent-red);">0</div>
+            <div class="card-subtext" id="val-total-sub">Đang đồng bộ với Suricata eve.json...</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Tấn Công Đồng Thuận (Corroborated)</div>
+            <div class="card-value" id="val-corroborated" style="color: #f87171;">0</div>
+            <div class="card-subtext">Cả Suricata rule & ML model cùng cảnh báo</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Bất Thường Zero-Day (ML Only)</div>
+            <div class="card-value" id="val-zeroday" style="color: var(--accent-yellow);">0</div>
+            <div class="card-subtext">Suricata chưa có luật, ML phát hiện bất thường</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Tập Luật Suricata Hoạt Động</div>
+            <div class="card-value" id="val-rules" style="color: var(--accent-cyan);">53,230</div>
+            <div class="card-subtext">Emerging Threats Open rules (WSL Kali)</div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="content-grid">
+        <!-- Live Alerts Table -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Dòng Sự Kiện Cảnh Báo An Ninh Thời Gian Thực</div>
+                <div style="font-size: 12px; color: var(--text-secondary);" id="last-updated">Cập nhật: vừa xong</div>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Thời Gian</th>
+                            <th>Nguồn -> Đích (5-Tuple)</th>
+                            <th>Giao Thức</th>
+                            <th>Cơ Chế Phát Hiện</th>
+                            <th>Lớp Tấn Công</th>
+                            <th>Điểm Bất Thường</th>
+                            <th>Giải Thích / Tín Hiệu Bất Thường</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alerts-tbody">
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 30px;">
+                                Đang chờ luồng dữ liệu mạng từ monitor.py...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Breakdown & Architecture Sidebar -->
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Phân Bổ Lớp Tấn Công (ML Taxonomy)</div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar-label-group">
+                        <span>DoS (Từ chối dịch vụ)</span>
+                        <span id="bar-dos-val">0</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="bar-dos-fill" style="width: 0%; background: var(--accent-red);"></div>
+                    </div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar-label-group">
+                        <span>Probe / Port Scan (Dò quét)</span>
+                        <span id="bar-probe-val">0</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="bar-probe-fill" style="width: 0%; background: var(--accent-yellow);"></div>
+                    </div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar-label-group">
+                        <span>R2L (Dò mật khẩu / Xâm nhập từ xa)</span>
+                        <span id="bar-r2l-val">0</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="bar-r2l-fill" style="width: 0%; background: var(--accent-purple);"></div>
+                    </div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar-label-group">
+                        <span>U2R (Leo thang đặc quyền / C2)</span>
+                        <span id="bar-u2r-val">0</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="bar-u2r-fill" style="width: 0%; background: var(--accent-blue);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Thông Tin Hệ Thống Giám Sát</div>
+                </div>
+                <div style="font-size: 13px; line-height: 1.8; color: var(--text-secondary);">
+                    <div><strong style="color: var(--text-primary);">Động cơ:</strong> Suricata 8.0.6 (WSL Kali)</div>
+                    <div><strong style="color: var(--text-primary);">Mô hình học máy:</strong> Random Forest Pipeline (41 features)</div>
+                    <div><strong style="color: var(--text-primary);">Độ trễ xử lý:</strong> ~0.4ms / kết nối flow</div>
+                    <div><strong style="color: var(--text-primary);">Ngưỡng cảnh báo:</strong> 0.5000 (Tối ưu FPR &lt; 1%)</div>
+                    <div><strong style="color: var(--text-primary);">Kiểm soát Concept Drift:</strong> PSI giám sát cửa sổ trượt</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                if (data.rules_count) {
+                    document.getElementById('val-rules').textContent = data.rules_count.toLocaleString();
+                }
+            } catch (e) {
+                console.error("Status fetch error", e);
+            }
+        }
+
+        async function fetchStats() {
+            try {
+                const res = await fetch('/api/stats');
+                const stats = await res.json();
+                document.getElementById('val-total-alerts').textContent = stats.total_alerts.toLocaleString();
+                document.getElementById('val-corroborated').textContent = (stats.by_fusion.CORROBORATED_ATTACK || 0).toLocaleString();
+                document.getElementById('val-zeroday').textContent = (stats.by_fusion.ZERO_DAY_ANOMALY || 0).toLocaleString();
+
+                const total = Math.max(stats.total_alerts, 1);
+                const dos = stats.by_category.DoS || 0;
+                const probe = stats.by_category.Probe || 0;
+                const r2l = stats.by_category.R2L || 0;
+                const u2r = stats.by_category.U2R || 0;
+
+                document.getElementById('bar-dos-val').textContent = dos;
+                document.getElementById('bar-dos-fill').style.width = ((dos / total) * 100) + '%';
+
+                document.getElementById('bar-probe-val').textContent = probe;
+                document.getElementById('bar-probe-fill').style.width = ((probe / total) * 100) + '%';
+
+                document.getElementById('bar-r2l-val').textContent = r2l;
+                document.getElementById('bar-r2l-fill').style.width = ((r2l / total) * 100) + '%';
+
+                document.getElementById('bar-u2r-val').textContent = u2r;
+                document.getElementById('bar-u2r-fill').style.width = ((u2r / total) * 100) + '%';
+            } catch (e) {
+                console.error("Stats fetch error", e);
+            }
+        }
+
+        async function fetchAlerts() {
+            try {
+                const res = await fetch('/api/alerts');
+                const alerts = await res.json();
+                const tbody = document.getElementById('alerts-tbody');
+
+                if (alerts.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 30px;">
+                                Chưa có cảnh báo nào trong phiên làm việc. Hãy nhấn 'Chạy Chuỗi Tấn Công Mẫu' để thử nghiệm!
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = alerts.map(a => {
+                    const timeStr = new Date(a.timestamp * 1000).toLocaleTimeString();
+                    const endpoints = `${a.src_ip}:${a.src_port} &rarr; ${a.dest_ip}:${a.dest_port}`;
+                    const protoSrv = `${a.proto.toUpperCase()}/${a.service}`;
+
+                    let pillClass = "pill-clean";
+                    let fusionText = "CLEAN";
+                    if (a.fusion_type === "CORROBORATED_ATTACK") {
+                        pillClass = "pill-corroborated";
+                        fusionText = "CORROBORATED";
+                    } else if (a.fusion_type === "ZERO_DAY_ANOMALY") {
+                        pillClass = "pill-zeroday";
+                        fusionText = "ZERO-DAY ML";
+                    } else if (a.fusion_type === "SIGNATURE_MATCH") {
+                        pillClass = "pill-sig";
+                        fusionText = "SURICATA RULE";
+                    }
+
+                    const reasons = a.ml_reasons && a.ml_reasons.length > 0 
+                        ? a.ml_reasons.join("; ") 
+                        : (a.signature || "Phù hợp baseline thường");
+
+                    return `
+                        <tr>
+                            <td class="mono">${timeStr}</td>
+                            <td class="mono">${endpoints}</td>
+                            <td><span class="mono">${protoSrv}</span></td>
+                            <td><span class="pill ${pillClass}">${fusionText}</span></td>
+                            <td><strong>${a.ml_category}</strong></td>
+                            <td class="mono" style="font-weight: 600;">${(a.ml_score * 100).toFixed(1)}%</td>
+                            <td style="color: var(--text-secondary); max-width: 350px; overflow: hidden; text-overflow: ellipsis;">
+                                ${reasons}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                document.getElementById('last-updated').textContent = 'Cập nhật: ' + new Date().toLocaleTimeString();
+            } catch (e) {
+                console.error("Alerts fetch error", e);
+            }
+        }
+
+        async function triggerTraffic(scenario) {
+            try {
+                await fetch('/api/trigger_traffic', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({scenario: scenario})
+                });
+                alert(`Đã phát sinh kịch bản traffic: '${scenario}'. Quan sát bảng cảnh báo trong vài giây tới!`);
+            } catch (e) {
+                alert("Lỗi kích hoạt traffic generator: " + e);
+            }
+        }
+
+        // Poll data every 2 seconds
+        fetchStatus();
+        fetchStats();
+        fetchAlerts();
+        setInterval(() => {
+            fetchStats();
+            fetchAlerts();
+        }, 2000);
+    </script>
+</body>
+</html>

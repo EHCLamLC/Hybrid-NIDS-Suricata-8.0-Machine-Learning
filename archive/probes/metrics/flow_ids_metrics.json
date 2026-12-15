@@ -1,0 +1,101 @@
+{
+  "classes": [
+    "normal",
+    "DoS",
+    "Probe",
+    "R2L",
+    "U2R"
+  ],
+  "chosen_threshold": 0.504257,
+  "policy": "fpr_budget_1pct",
+  "holdout": {
+    "accuracy": 0.9985956151985644,
+    "macro_f1": 0.9774590355157804,
+    "weighted_f1": 0.9985926191221856,
+    "threshold": 0.5042567405816275,
+    "thresholded_accuracy": 0.9985956151985644,
+    "alert_recall": 0.9973830552829571,
+    "alert_fpr": 0.0011442001422519096,
+    "per_class": {
+      "normal": {
+        "support": 32337,
+        "recall": 0.9992268917957757
+      },
+      "DoS": {
+        "support": 4232,
+        "recall": 0.995274102079395
+      },
+      "Probe": {
+        "support": 1523,
+        "recall": 1.0
+      },
+      "R2L": {
+        "support": 340,
+        "recall": 0.9823529411764705
+      },
+      "U2R": {
+        "support": 19,
+        "recall": 0.8421052631578947
+      }
+    },
+    "confusion_matrix": [
+      [
+        32312,
+        13,
+        4,
+        8,
+        0
+      ],
+      [
+        19,
+        4212,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1523,
+        0,
+        0
+      ],
+      [
+        5,
+        1,
+        0,
+        334,
+        0
+      ],
+      [
+        3,
+        0,
+        0,
+        0,
+        16
+      ]
+    ],
+    "n": 38451
+  },
+  "selected_params": {
+    "n_estimators": 300,
+    "max_depth": 24,
+    "min_samples_leaf": 3
+  },
+  "grid": null,
+  "train_rows": 191154,
+  "val_rows": 38898,
+  "test_rows": 38451,
+  "dataset_fingerprint": "7bfa4e77cb8977ca6451ab025b9db465d538dfa7d53522d299d5b68dfc0bd1cd",
+  "label_distribution": {
+    "normal": 129491,
+    "U2R": 19423,
+    "R2L": 19423,
+    "DoS": 16460,
+    "Probe": 6357
+  },
+  "excluded_captures": [
+    "darpa1999_week2_wednesday_inside_R2L (mislabelled, see ids_core/dataset.py)"
+  ],
+  "created": "2026-11-02 16:38:41"
+}

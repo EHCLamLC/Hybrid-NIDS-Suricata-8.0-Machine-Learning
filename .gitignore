@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Kết quả sinh ra khi chạy
+outputs/uploads/
+outputs/exports/
+outputs/hybrid_alerts.jsonl
+outputs/suricata_logs/
+
+# Môi trường
+.venv/
+venv/
+
+# Hệ điều hành
+Thumbs.db
+.DS_Store

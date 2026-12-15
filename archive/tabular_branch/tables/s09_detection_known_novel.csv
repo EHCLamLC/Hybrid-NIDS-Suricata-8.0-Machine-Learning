@@ -1,0 +1,9 @@
+category,kind,records,detected,detection rate
+DoS,known type,5741,5740,0.999825814318063
+DoS,novel type,1717,883,0.5142690739662201
+Probe,known type,1106,1106,1.0
+Probe,novel type,1315,1203,0.914828897338403
+R2L,known type,2199,444,0.2019099590723056
+R2L,novel type,555,29,0.05225225225225225
+U2R,known type,37,20,0.5405405405405406
+U2R,novel type,163,50,0.3067484662576687

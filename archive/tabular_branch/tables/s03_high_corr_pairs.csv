@@ -1,0 +1,14 @@
+feature_a,feature_b,r
+num_compromised,num_root,0.9988747210621312
+serror_rate,srv_serror_rate,0.993330442601378
+rerror_rate,srv_rerror_rate,0.9893215811136183
+srv_serror_rate,dst_host_srv_serror_rate,0.9864995315108943
+dst_host_serror_rate,dst_host_srv_serror_rate,0.9851705899997653
+serror_rate,dst_host_srv_serror_rate,0.9814223275458152
+serror_rate,dst_host_serror_rate,0.9794920184955503
+srv_serror_rate,dst_host_serror_rate,0.9777039747642894
+srv_rerror_rate,dst_host_srv_rerror_rate,0.9710159872822464
+rerror_rate,dst_host_srv_rerror_rate,0.9654363352339815
+rerror_rate,dst_host_rerror_rate,0.9274623830215011
+dst_host_rerror_rate,dst_host_srv_rerror_rate,0.9253287378919127
+srv_rerror_rate,dst_host_rerror_rate,0.9185398790830207

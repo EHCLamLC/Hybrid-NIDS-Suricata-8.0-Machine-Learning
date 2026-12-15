@@ -1,0 +1,27 @@
+{
+  "classes": [
+    "normal",
+    "DoS",
+    "Probe",
+    "R2L",
+    "U2R"
+  ],
+  "chosen_threshold": 0.9,
+  "holdout_accuracy_direct": 99.5396,
+  "holdout_macro_f1_direct": 84.2552,
+  "holdout_weighted_f1_direct": 99.6019,
+  "holdout_accuracy_thresholded": 99.7896,
+  "holdout_fpr_at_chosen": 0.193,
+  "train_rows": 100778,
+  "test_rows": 25195,
+  "source_files": [
+    "KDDTrain+.txt (NSL-KDD tabular only, sạch)"
+  ],
+  "label_distribution": {
+    "normal": 67343,
+    "DoS": 45927,
+    "Probe": 11656,
+    "R2L": 995,
+    "U2R": 52
+  }
+}

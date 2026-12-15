@@ -1,0 +1,140 @@
+{
+  "dataset_name": "eve",
+  "eve_file": "C:\\Users\\tom\\Desktop\\đè tem\\outputs\\suricata_logs\\eve.json",
+  "ground_truth_file": null,
+  "certified_capture_verification": {
+    "dataset_name": "CTU-13 Scenario 50 (Benign/Normal)",
+    "source": "Czech Technical University in Prague (Garcia et al., 2014)",
+    "verified_class_5": "normal",
+    "verified_class_bin": "Normal",
+    "description": "Capture độc lập 100% lưu lượng mạng sạch của người dùng trường đại học châu Âu."
+  },
+  "model_file": "C:\\Users\\tom\\Desktop\\đè tem\\outputs\\models\\system_traffic_ids.joblib",
+  "model_sha256": "c44528b5e96e7ff352f524ddf7d3b6efb0b7f679ab1fa87a249b9b8308ee52d5",
+  "threshold": 0.4,
+  "sample_counts": {
+    "total_suricata_flows": 1026,
+    "matched_flows_clean": 1026,
+    "ambiguous_flows": 0,
+    "unmatched_flows": 0,
+    "match_rate": 1.0,
+    "excluded_background_flows": 0
+  },
+  "taxonomy_classes": {
+    "all_supported_classes": [
+      "normal",
+      "DoS",
+      "Probe",
+      "R2L",
+      "U2R"
+    ],
+    "present_in_evaluation": [
+      "normal"
+    ],
+    "missing_in_evaluation": [
+      "DoS",
+      "Probe",
+      "R2L",
+      "U2R"
+    ]
+  },
+  "multiclass_5class_metrics": {
+    "accuracy_percent": 88.4990253411306,
+    "macro_f1_percent": 18.77973112719752,
+    "weighted_f1_percent": 93.8986556359876,
+    "per_class": {
+      "normal": {
+        "support": 1026,
+        "precision": 100.0,
+        "recall": 88.5,
+        "f1": 93.9
+      },
+      "DoS": {
+        "support": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "Probe": {
+        "support": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "R2L": {
+        "support": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "U2R": {
+        "support": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "confusion_matrix_5x5": {
+      "classes": [
+        "normal",
+        "DoS",
+        "Probe",
+        "R2L",
+        "U2R"
+      ],
+      "matrix": [
+        [
+          908,
+          78,
+          40,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "binary_metrics": {
+    "accuracy_percent": 88.4990253411306,
+    "precision_percent": 0.0,
+    "recall_percent": 0.0,
+    "f1_percent": 0.0,
+    "fpr_percent": 11.500974658869396,
+    "tn": 908,
+    "fp": 118,
+    "fn": 0,
+    "tp": 0
+  },
+  "performance": {
+    "ingest_seconds": 0.3594675000058487,
+    "inference_seconds": 0.2404950000345707,
+    "flows_per_second": 4266.200959905672
+  }
+}

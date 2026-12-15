@@ -1,0 +1,127 @@
+{
+  "dataset_info": {
+    "name": "NSL-KDD Test+ (KDDTest+.txt)",
+    "path": "C:\\Users\\tom\\Desktop\\đè tem\\dataset\\test\\KDDTest-21.txt",
+    "type": "Tabular Benchmark Features (Pre-extracted)",
+    "total_samples": 11850,
+    "classes_distribution": {
+      "Attack": 9698,
+      "Normal": 2152
+    },
+    "unmapped_labels": {}
+  },
+  "model_info": {
+    "model_path": "C:\\Users\\tom\\Desktop\\đè tem\\outputs\\models\\system_traffic_ids_nsl.joblib",
+    "sha256": "f08392676e1cc267af546301bd856a01f4481073fb5144ca6ac406a53654fbbc",
+    "training_source": "NSL-KDD KDDTrain+ tabular (+ PCAP cache)",
+    "classes": [
+      "normal",
+      "DoS",
+      "Probe",
+      "R2L",
+      "U2R"
+    ],
+    "threshold": 0.9,
+    "algorithm": "Pipeline"
+  },
+  "evaluation_metrics": {
+    "multiclass_5class": {
+      "accuracy_percent": 55.72,
+      "macro_f1_percent": 44.19,
+      "weighted_f1_percent": 53.61,
+      "per_class": {
+        "normal": {
+          "support": 2152,
+          "precision_percent": 28.51,
+          "recall_percent": 87.69,
+          "f1_percent": 43.03
+        },
+        "DoS": {
+          "support": 4342,
+          "precision_percent": 92.46,
+          "recall_percent": 65.22,
+          "f1_percent": 76.49
+        },
+        "Probe": {
+          "support": 2402,
+          "precision_percent": 86.77,
+          "recall_percent": 74.56,
+          "f1_percent": 80.21
+        },
+        "R2L": {
+          "support": 2887,
+          "precision_percent": 92.55,
+          "recall_percent": 3.01,
+          "f1_percent": 5.84
+        },
+        "U2R": {
+          "support": 67,
+          "precision_percent": 54.55,
+          "recall_percent": 8.96,
+          "f1_percent": 15.38
+        }
+      },
+      "confusion_matrix_5x5": {
+        "classes": [
+          "normal",
+          "DoS",
+          "Probe",
+          "R2L",
+          "U2R"
+        ],
+        "matrix": [
+          [
+            1887,
+            67,
+            194,
+            2,
+            2
+          ],
+          [
+            1452,
+            2832,
+            58,
+            0,
+            0
+          ],
+          [
+            447,
+            164,
+            1791,
+            0,
+            0
+          ],
+          [
+            2776,
+            0,
+            21,
+            87,
+            3
+          ],
+          [
+            56,
+            0,
+            0,
+            5,
+            6
+          ]
+        ]
+      }
+    },
+    "binary_anomaly": {
+      "accuracy_percent": 49.7,
+      "recall_percent": 54.49,
+      "precision_percent": 77.35,
+      "f1_percent": 63.94,
+      "fpr_percent": 71.89,
+      "tn": 605,
+      "fp": 1547,
+      "fn": 4414,
+      "tp": 5284
+    },
+    "speed": {
+      "eval_seconds": 0.323,
+      "records_per_second": 36657
+    }
+  }
+}

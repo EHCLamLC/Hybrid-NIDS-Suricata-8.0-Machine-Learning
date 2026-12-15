@@ -1,0 +1,97 @@
+{
+  "classes": [
+    "normal",
+    "DoS",
+    "Probe",
+    "R2L",
+    "U2R"
+  ],
+  "chosen_threshold": 0.9047,
+  "policy": "fpr_budget_2pct",
+  "validation": {
+    "recall": 0.1162,
+    "fpr": 0.0183,
+    "n": 16036
+  },
+  "holdout": {
+    "accuracy": 0.7746,
+    "macro_f1": 0.7972,
+    "weighted_f1": 0.7468,
+    "alert_recall": 0.473,
+    "alert_fpr": 0.0005,
+    "per_class": {
+      "normal": {
+        "support": 32518,
+        "recall": 0.9931730118703487
+      },
+      "DoS": {
+        "support": 4159,
+        "recall": 0.997114691031498
+      },
+      "Probe": {
+        "support": 1551,
+        "recall": 0.9987105093488072
+      },
+      "R2L": {
+        "support": 22594,
+        "recall": 0.4023634593254846
+      },
+      "U2R": {
+        "support": 129,
+        "recall": 0.9844961240310077
+      }
+    },
+    "confusion_matrix": [
+      [
+        32296,
+        55,
+        4,
+        143,
+        20
+      ],
+      [
+        7,
+        4147,
+        2,
+        3,
+        0
+      ],
+      [
+        1,
+        0,
+        1549,
+        0,
+        1
+      ],
+      [
+        13326,
+        26,
+        8,
+        9091,
+        143
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        127
+      ]
+    ],
+    "n": 60951
+  },
+  "train_rows": 75000,
+  "val_rows": 16036,
+  "test_rows": 60951,
+  "balanced": true,
+  "target_per_class": 15000,
+  "label_distribution": {
+    "DoS": 15000,
+    "normal": 15000,
+    "U2R": 15000,
+    "Probe": 15000,
+    "R2L": 15000
+  },
+  "dataset": "CIC-IDS2017 + CTU-13 benign + CTU-13 Donbot + Exploit Kit + Mirai",
+  "created": "2026-11-04 00:01:14"
+}

@@ -1,0 +1,2 @@
+﻿protocol,threshold,donbot_recall,benign_fpr,neris_recall,auc_benign_vs_donbot,benign_train_tuples,benign_test_tuples
+group_split_5tuple,0.9000000000000002,0.9876363636363636,0.0,0.22824392480513525,0.9997285531370039,212,92

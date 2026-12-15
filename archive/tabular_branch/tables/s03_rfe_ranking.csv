@@ -1,0 +1,26 @@
+input,rank,raw feature
+count,1,count
+diff_srv_rate,1,diff_srv_rate
+dst_bytes,1,dst_bytes
+dst_host_diff_srv_rate,1,dst_host_diff_srv_rate
+dst_host_same_src_port_rate,1,dst_host_same_src_port_rate
+dst_host_same_srv_rate,1,dst_host_same_srv_rate
+dst_host_serror_rate,1,dst_host_serror_rate
+dst_host_srv_count,1,dst_host_srv_count
+dst_host_srv_serror_rate,1,dst_host_srv_serror_rate
+flag_S0,1,flag
+flag_SF,1,flag
+same_srv_rate,1,same_srv_rate
+serror_rate,1,serror_rate
+service_ecr_i,1,service
+src_bytes,1,src_bytes
+dst_host_count,2,dst_host_count
+dst_host_rerror_rate,2,dst_host_rerror_rate
+dst_host_srv_diff_host_rate,2,dst_host_srv_diff_host_rate
+dst_host_srv_rerror_rate,2,dst_host_srv_rerror_rate
+protocol_type_icmp,2,protocol_type
+rerror_rate,2,rerror_rate
+service_eco_i,2,service
+service_private,2,service
+srv_count,2,srv_count
+srv_serror_rate,2,srv_serror_rate

@@ -1,0 +1,16 @@
+feature,psi,level
+flag,0.3362806281721662,major
+service,0.23838815817226783,moderate
+serror_rate,0.1995125158810596,moderate
+dst_host_serror_rate,0.161475324984844,moderate
+dst_host_srv_serror_rate,0.1432581448376227,moderate
+dst_host_diff_srv_rate,0.08639156148626309,stable
+dst_host_rerror_rate,0.05838184931210888,stable
+dst_host_srv_count,0.05801685054198079,stable
+dst_host_same_srv_rate,0.050836905460758905,stable
+count,0.03494070323078677,stable
+srv_count,0.033921504428907144,stable
+dst_host_same_src_port_rate,0.031882044857560396,stable
+same_srv_rate,0.0311574721562028,stable
+src_bytes,0.02295295706701646,stable
+dst_host_srv_diff_host_rate,0.019412380922772914,stable
